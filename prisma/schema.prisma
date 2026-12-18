@@ -1,0 +1,117 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model LowStockAlert {
+  id              String    @id @default(uuid())
+  shop            String
+  inventoryItemId String
+  locationId      String
+  available       Int
+  threshold       Int       @default(10)
+  status          String    @default("ACTIVE") // ACTIVE | RESOLVED
+  isRead          Boolean   @default(false)
+
+  // Optional snapshot fields for enriched alert details
+  productTitle    String?
+  variantTitle    String?
+  sku             String?
+  locationName    String?
+
+  createdAt       DateTime  @default(now())
+  resolvedAt      DateTime?
+
+  @@index([shop, inventoryItemId, locationId, status])
+}
+
+model AppSettings {
+  id                  String   @id @default(uuid())
+  shop                String   @unique
+  lowStockThreshold   Int      @default(10)
+  emailAlertsEnabled  Boolean  @default(true)
+  inAppAlertsEnabled  Boolean  @default(true)
+  alertEmailRecipient String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model DailySalesAggregate {
+  id        String   @id @default(cuid())
+  shop      String
+  variantId String
+  date      String   // YYYY-MM-DD in the shop timezone
+  unitsSold Int
+
+  @@unique([shop, variantId, date])
+  @@index([shop, date])
+  @@index([shop, variantId])
+}
+
+model InventorySnapshot {
+  id             String @id @default(cuid())
+  shop           String
+  variantId      String
+  date           String // YYYY-MM-DD in the shop timezone
+  totalAvailable Int
+
+  @@unique([shop, variantId, date])
+  @@index([shop, date])
+}
+
+model CurrentInventory {
+  id               String   @id @default(cuid())
+  shop             String
+  variantId        String
+  locationId       String
+  locationName     String
+  available        Int
+  productId        String?
+  productTitle     String?
+  variantTitle     String?
+  sku              String?
+  variantCreatedAt String?
+
+  @@unique([shop, variantId, locationId])
+  @@index([shop, variantId])
+}
+
+model SalesSyncState {
+  shop            String    @id
+  status          String    // IDLE, RUNNING, FAILED
+  lastSyncedAt    DateTime?
+  lastError       String?
+  windowStart     String?
+  windowEnd       String?
+  diagnosticsJson String?
+}
